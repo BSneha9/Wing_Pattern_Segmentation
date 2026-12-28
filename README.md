@@ -41,13 +41,13 @@ Patches were created with the `patchify` Python package (v0.2.3). Predicted patc
 
 ## Repository structure
 ```
-├── binary/        # training and prediction code
-├── multiclass/    # training and prediction code
-├── weights/       # trained models (or link to a Release)
+├── binary/        # training code, model weights
+├── multiclass/    # training code, model weights
 ├── test_image/    # example images
 └── requirements.txt
 ```
 
 ## Authors
+
 Sneha Bhansali, Dr. Marianne Espeland, Dr. Christoph Mayer\
 Leibniz Institute for the Analysis of Biodiversity Change (LIB), Bonn, Germany
