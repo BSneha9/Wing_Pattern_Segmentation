@@ -4,7 +4,7 @@ Train Multi-class U-net segmentation model:
 - Multi-class (5-class) model
 - Image size = 768
  
-Run:   python 
+Run:   python Unet_train_768.py 
 
 """
 
@@ -44,7 +44,7 @@ parser.add_argument("dir", type=str, help="Main working dir")
 parser.add_argument("dataset_dir", type=str, help="Path to folder containing datasets")
 parser.add_argument("output_dir", type=str, help="Path to output folder")
 
-parser.add_argument("--batch_sizes", type=int, nargs="+", default=[0, 51, 102, 153, 255], help="List of grayscale values used for the classes in the masks (default: %(default)s)")
+parser.add_argument("--pixel_values", type=int, nargs="+", default=[0, 51, 102, 153, 255], help="List of grayscale values used for the classes in the masks (default: %(default)s)")
 parser.add_argument("--img_size", type=int, default=768, help="Image size (default: %(default)s)")
 parser.add_argument("--model", type=str, default='resnet34', help="Backbone for the segmentation model (default: %(default)s)")
 parser.add_argument("--batch_sizes", type=int, nargs="+", default=[16, 32, 64, 128], help="List of batch sizes to try (default: %(default)s)")
