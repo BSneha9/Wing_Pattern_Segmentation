@@ -5,9 +5,9 @@ Train Multi-class U-net segmentation model:
 - Image size = 768
  
 Run:   python Unet_train_768.py \
-    --dir /home/sbhansali/project \
-    --dataset_dir /home/sbhansali/project/dataset \
-    --output_dir /home/sbhansali/project/output \
+    --dir /home/project/Segmentation_training \
+    --dataset_dir /home/project/Segmentation_training/dataset \
+    --output_dir /home/project/Segmentation_training/output \
     --pixel_values 0 51 102 153 255 \
     --img_size 768 \
     --model resnet34 \
@@ -206,9 +206,9 @@ print("y_test shape: ", y_test.shape)
 ########################################################
 ## Model and backbone selection
 
-BACKBONEres = args.model
-print("model : ", BACKBONEres)
-preprocess_input = sm.get_preprocessing(BACKBONEres)
+
+print("model : ", args.model)
+preprocess_input = sm.get_preprocessing(args.model)
 
 # preprocess input (all images - test and train)
 x_train_new = preprocess_input(x_train)
@@ -271,7 +271,7 @@ for batch_size in BS:
         # Create a NEW model for every run
 
         ## define model
-        modelres_patch = sm.Unet(BACKBONEres, encoder_weights='imagenet', classes=n_classes, activation=activation)
+        modelres_patch = sm.Unet(args.model, encoder_weights='imagenet', classes=n_classes, activation=activation)
         ## compile keras model with defined optimozer, loss and metrics
         modelres_patch.compile(optimizer=optim, loss='binary_crossentropy', metrics=metrics)
 
