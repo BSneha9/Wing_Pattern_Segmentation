@@ -1,7 +1,8 @@
 """
-Train U-net segmentation model with resnet backbone:
-- Binary (2-calss) model
-- Image size = 512
+Train binary U-net segmentation model:
+- Backbone - resnet
+- binary (2-class) model
+- Image size = 768
  
 Run:   python 
 
