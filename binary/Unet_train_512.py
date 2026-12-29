@@ -1,13 +1,13 @@
-parser.add_argument("dir", help="Main working dir")
-parser.add_argument("", type=int, default=, help="")
-parser.add_argument("", type=int, default=, help="")
-parser.add_argument("dataset_dir", help="Path to folder containing datasets")
+parser.add_argument("dir", type=str, help="Main working dir")
+parser.add_argument("dataset_dir", type=str, help="Path to folder containing datasets")
+parser.add_argument("output_dir", type=str, help="Path to output folder")
 
-parser.add_argument("--batch-sizes", type=int, nargs="+", default=[16, 32, 64, 128],
+parser.add_argument("img_size", type=int, default=256, help="Image size (default: %(default)s)")
+parser.add_argument("model", type=str, default='resnet34', help="Backbone for the segmentation model (default: %(default)s)")
+parser.add_argument("batch_sizes", type=int, nargs="+", default=[16, 32, 64, 128],
                     help="Batch sizes to try (default: %(default)s)")
-parser.add_argument("--epochs-list", type=int, nargs="+", default=[60, 80, 100],
+parser.add_argument("epochs_list", type=int, nargs="+", default=[60, 80, 100],
                     help="Epoch counts to try (default: %(default)s)")
-
 
 
 ## Load modules 
@@ -41,13 +41,16 @@ print("\n")
 
 
 ########################################################
-## working directory
-main_dir = args.dir
-os.chdir(main_dir)
+## directory paths
+main_path = args.dir
+dataset_path = args.dataset_dir
+out_path= args.output_dir
+
+os.chdir(main_path)
 
 ########################################################
 ## Loading dataset
-dataset_path = args.dataset_dir
+
 
 with open(os.path.join(dataset_path, "train_image_augmented.pickle"), "rb") as f:
     train_images = pickle.load(f)
@@ -67,10 +70,10 @@ print("val_Bmask shape: ", val_Bmask.shape)
 ########################################################
 ##
 
-full_SIZE = 512
+full_SIZE = args.img_size
 patch_size = 256
 step = 256
-n_classes=2 #Number of classes for segmentation
+n_classes = 2 # Number of classes for segmentation. 2 = binary.
 
 print("print full image size:  ", full_SIZE)
 print("print patch size:  ", patch_size)
@@ -80,8 +83,8 @@ print("Classes:  ", n_classes)
 
 ########################################################
 ## Resizing and patching images:-
-x_train =[]
 
+x_train =[]
 for img in train_images:    
   img = cv2.resize(img, (full_SIZE, full_SIZE))
   patch_img = patchify(img, (patch_size, patch_size, 3), step=step)
@@ -97,9 +100,7 @@ print("img patches shape:  " ,x_train.shape)
 
 y_train = []
 unique_pixels = [0, 255]
-
 for img in train_Bmask: 
-  # img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
   img = cv2.resize(img, (full_SIZE, full_SIZE), interpolation=cv2.INTER_NEAREST)   
   unique_values = np.unique(img)
   mapping = {val: unique_pixels[idx % len(unique_pixels)] for idx, val in enumerate(unique_values)}
@@ -115,7 +116,6 @@ print("msk binary patches shape:  " , y_train.shape)
 
 
 x_test =[]
-
 for img in val_images:    
   img = cv2.resize(img, (full_SIZE, full_SIZE))
   patch_img = patchify(img, (patch_size, patch_size, 3), step=step)
@@ -131,9 +131,7 @@ print("img patches shape:  " ,x_test.shape)
 
 y_test = []
 unique_pixels = [0, 255]
-
 for img in val_Bmask: 
-  # img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
   img = cv2.resize(img, (full_SIZE, full_SIZE), interpolation=cv2.INTER_NEAREST)   
   unique_values = np.unique(img)
   mapping = {val: unique_pixels[idx % len(unique_pixels)] for idx, val in enumerate(unique_values)}
@@ -152,25 +150,9 @@ del train_images, train_Bmask, val_images, val_Bmask, img, patch_img, patch_msk,
 gc.collect()
 
 
-
-####################################################################################
-## keeping only the hindwing in the mask
-
-# print("\n keeping only the 2 classes - ENTIRE specimen, background \n")
-
-# # for m in msk_patches:
-# #     m[m == 102] = 255  ## bottom wing spot
-# #     m[m == 51] = 255  ## top wing spot
-# #     m[m == 153] = 255  ## top wing background
-
-# # Convert the appended array to a NumPy array
-# msk_patches = np.array(msk_patches)
-# # Print the shape of the appended array
-# print(msk_patches.shape)
-
-
 ########################################################
-## Encode labels... but binary dim array so need to flatten, encode and reshape
+## Encode labels
+
 from sklearn.preprocessing import LabelEncoder
 labelencoder = LabelEncoder()
 
@@ -187,19 +169,15 @@ y_test = y_test.reshape(n, h, w)
 y_test = np.expand_dims(y_test, axis=3)
 
 
-
-
 ########################################################
 ## setting tensorflow as the framework
 sm.set_framework('tf.keras')
 sm.framework() 
 
-
-y_train = to_categorical(y_train, num_classes=n_classes) # masks fo the training images. conversting it to cat data
+y_train = to_categorical(y_train, num_classes=n_classes) # masks fo the training images
 y_train = y_train.reshape((y_train.shape[0], y_train.shape[1], y_train.shape[2], n_classes))
 
-
-y_test = to_categorical(y_test, num_classes=n_classes) # masks fo the testing images. conversting it to cat data
+y_test = to_categorical(y_test, num_classes=n_classes) # masks fo the testing images
 y_test = y_test.reshape((y_test.shape[0], y_test.shape[1], y_test.shape[2], n_classes))
 
 
@@ -211,7 +189,8 @@ print("y_test shape: ", y_test.shape)
 
 ########################################################
 ## Model and backbone selection
-BACKBONEres = 'resnet34'
+
+BACKBONEres = args.model
 print("model : ", BACKBONEres)
 preprocess_input = sm.get_preprocessing(BACKBONEres)
 
@@ -225,15 +204,15 @@ gc.collect()
 
 ########################################################
 ##
-batch_sizes = [16, 32, 64, 128]
-epochs_list = [60, 80, 100]
+BS = args.batch_sizes
+EL = args.epochs_list
 
 
-for batch_size in batch_sizes:
-    for epochs in epochs_list:
+for batch_size in BS:
+    for epochs in EL:
 
         # Create a different folder for each combination
-        out_folder = f"/home/sbhansal_ext/Zyg_manlia/Seg_binary/Run_512_bs{batch_size}_{epochs}e"
+        out_folder = f"{out_path}/Run_{full_SIZE}_bs{batch_size}_{epochs}e"
         os.makedirs(f"{out_folder}", exist_ok=True)
 
         ################################################################################
