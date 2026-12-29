@@ -4,7 +4,14 @@ Train binary U-net segmentation model:
 - binary (2-class) model
 - Image size = 768
  
-Run:   python 
+Run:   python Unet_train_512.py \
+    --dir /home/project/Segmentation_training \
+    --dataset_dir /home/project/Segmentation_training/dataset \
+    --output_dir /home/project/Segmentation_training/output \
+    --img_size 768 \
+    --model resnet34 \
+    --batch_sizes 16 32 64 128 \
+    --epochs_list 60 80 100
 
 """
 
@@ -53,24 +60,21 @@ args = parser.parse_args()
 
 
 ########################################################
-## directory paths
-main_path = args.dir
-dataset_path = args.dataset_dir
-out_path= args.output_dir
+## chnage working dir
 
-os.chdir(main_path)
+os.chdir(.dir)
 
 ########################################################
 ## Loading dataset
 
 
-with open(os.path.join(dataset_path, "train_image_augmented.pickle"), "rb") as f:
+with open(os.path.join(args.dataset_dir, "train_image_augmented.pickle"), "rb") as f:
     train_images = pickle.load(f)
-with open(os.path.join(dataset_path, "train_Bmask_augmented.pickle"), "rb") as f:
+with open(os.path.join(args.dataset_dir, "train_Bmask_augmented.pickle"), "rb") as f:
     train_Bmask = pickle.load(f)
-with open(os.path.join(dataset_path, "val_image.pickle"), "rb") as f:
+with open(os.path.join(args.dataset_dir, "val_image.pickle"), "rb") as f:
     val_images = pickle.load(f)
-with open(os.path.join(dataset_path, "val_Bmask.pickle"), "rb") as f:
+with open(os.path.join(args.dataset_dir, "val_Bmask.pickle"), "rb") as f:
     val_Bmask = pickle.load(f)
 
 
@@ -82,12 +86,11 @@ print("val_Bmask shape: ", val_Bmask.shape)
 ########################################################
 ## parameters
 
-full_SIZE = args.img_size
 patch_size = 256
 step = 256
 n_classes = 2 # Number of classes for segmentation. 2 = binary.
 
-print("print full image size:  ", full_SIZE)
+print("print full image size:  ", args.img_size)
 print("print patch size:  ", patch_size)
 print("step size:  ", step)
 print("Classes:  ", n_classes)
@@ -98,7 +101,7 @@ print("Classes:  ", n_classes)
 
 x_train =[]
 for img in train_images:    
-  img = cv2.resize(img, (full_SIZE, full_SIZE))
+  img = cv2.resize(img, (args.img_size, args.img_size))
   patch_img = patchify(img, (patch_size, patch_size, 3), step=step)
   for i in range(patch_img.shape[0]):
       for j in range(patch_img.shape[1]):
@@ -113,7 +116,7 @@ print("img patches shape:  " ,x_train.shape)
 y_train = []
 unique_pixels = [0, 255]
 for img in train_Bmask: 
-  img = cv2.resize(img, (full_SIZE, full_SIZE), interpolation=cv2.INTER_NEAREST)   
+  img = cv2.resize(img, (args.img_size, args.img_size), interpolation=cv2.INTER_NEAREST)   
   unique_values = np.unique(img)
   mapping = {val: unique_pixels[idx % len(unique_pixels)] for idx, val in enumerate(unique_values)}
   img = np.vectorize(mapping.get)(img)
@@ -129,7 +132,7 @@ print("msk binary patches shape:  " , y_train.shape)
 
 x_test =[]
 for img in val_images:    
-  img = cv2.resize(img, (full_SIZE, full_SIZE))
+  img = cv2.resize(img, (args.img_size, args.img_size))
   patch_img = patchify(img, (patch_size, patch_size, 3), step=step)
   for i in range(patch_img.shape[0]):
       for j in range(patch_img.shape[1]):
@@ -144,7 +147,7 @@ print("img patches shape:  " ,x_test.shape)
 y_test = []
 unique_pixels = [0, 255]
 for img in val_Bmask: 
-  img = cv2.resize(img, (full_SIZE, full_SIZE), interpolation=cv2.INTER_NEAREST)   
+  img = cv2.resize(img, (args.img_size, args.img_size), interpolation=cv2.INTER_NEAREST)   
   unique_values = np.unique(img)
   mapping = {val: unique_pixels[idx % len(unique_pixels)] for idx, val in enumerate(unique_values)}
   img = np.vectorize(mapping.get)(img)
@@ -201,9 +204,9 @@ print("y_test shape: ", y_test.shape)
 ########################################################
 ## Model and backbone selection
 
-BACKBONEres = args.model
-print("model : ", BACKBONEres)
-preprocess_input = sm.get_preprocessing(BACKBONEres)
+
+print("model : ", args.model)
+preprocess_input = sm.get_preprocessing(args.model)
 
 # preprocess input (all images - test and train)
 x_train_new = preprocess_input(x_train)
@@ -223,7 +226,7 @@ for batch_size in BS:
     for epochs in EL:
 
         # Create a different folder for each combination
-        out_folder = f"{out_path}/Run_{full_SIZE}_bs{batch_size}_{epochs}e"
+        out_folder = f"{args.output_dir}/Run_{args.img_size}_bs{batch_size}_{epochs}e"
         os.makedirs(f"{out_folder}", exist_ok=True)
 
         ################################################################################
@@ -266,7 +269,7 @@ for batch_size in BS:
         # Create a NEW model for every run
 
         ## define model
-        modelres_patch = sm.Unet(BACKBONEres, encoder_weights='imagenet', classes=n_classes, activation=activation)
+        modelres_patch = sm.Unet(args.model, encoder_weights='imagenet', classes=n_classes, activation=activation)
         ## compile keras model with defined optimozer, loss and metrics
         modelres_patch.compile(optimizer=optim, loss='binary_crossentropy', metrics=metrics)
 
@@ -289,9 +292,9 @@ for batch_size in BS:
 
         ####################################################################################
         # Save model, weights, and history
-        modelres_patch.save(f"{out_folder}/res_binary_{epochs}e_{full_SIZE}_patch.hdf5")
-        modelres_patch.save(f"{out_folder}/res_binary_{epochs}e_{full_SIZE}_patch.keras")
-        modelres_patch.save_weights(f"{out_folder}/res_binary_{epochs}e_{full_SIZE}_patch_weights.h5")
+        modelres_patch.save(f"{out_folder}/res_binary_{epochs}e_{args.img_size}_patch.hdf5")
+        modelres_patch.save(f"{out_folder}/res_binary_{epochs}e_{args.img_size}_patch.keras")
+        modelres_patch.save_weights(f"{out_folder}/res_binary_{epochs}e_{args.img_size}_patch_weights.h5")
 
         with open(f"{out_folder}/history_res.pkl", "wb") as file_pi:
             pickle.dump(history_res.history, file_pi)
