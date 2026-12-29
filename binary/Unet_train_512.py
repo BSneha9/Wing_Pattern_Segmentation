@@ -1,14 +1,11 @@
-parser.add_argument("dir", type=str, help="Main working dir")
-parser.add_argument("dataset_dir", type=str, help="Path to folder containing datasets")
-parser.add_argument("output_dir", type=str, help="Path to output folder")
+"""
+Train U-net segmentation model with resnet backbone:
+- Binary (2-calss) model
+- Image size = 512
+ 
+Run:   python 
 
-parser.add_argument("img_size", type=int, default=256, help="Image size (default: %(default)s)")
-parser.add_argument("model", type=str, default='resnet34', help="Backbone for the segmentation model (default: %(default)s)")
-parser.add_argument("batch_sizes", type=int, nargs="+", default=[16, 32, 64, 128],
-                    help="Batch sizes to try (default: %(default)s)")
-parser.add_argument("epochs_list", type=int, nargs="+", default=[60, 80, 100],
-                    help="Epoch counts to try (default: %(default)s)")
-
+"""
 
 ## Load modules 
 import tensorflow as tf
@@ -39,6 +36,21 @@ print(keras.__version__)
 print("Current date and time:", datetime.now())
 print("\n")
 
+# Read options from the command line
+parser = argparse.ArgumentParser()
+parser.add_argument("dir", type=str, help="Main working dir")
+parser.add_argument("dataset_dir", type=str, help="Path to folder containing datasets")
+parser.add_argument("output_dir", type=str, help="Path to output folder")
+
+parser.add_argument("img_size", type=int, default=512, help="Image size (default: %(default)s)")
+parser.add_argument("model", type=str, default='resnet34', help="Backbone for the segmentation model (default: %(default)s)")
+parser.add_argument("batch_sizes", type=int, nargs="+", default=[16, 32, 64, 128],
+                    help="Batch sizes to try (default: %(default)s)")
+parser.add_argument("epochs_list", type=int, nargs="+", default=[60, 80, 100],
+                    help="Epoch counts to try (default: %(default)s)")
+args = parser.parse_args()
+
+
 
 ########################################################
 ## directory paths
@@ -68,7 +80,7 @@ print("val_images shape: ", val_images.shape)
 print("val_Bmask shape: ", val_Bmask.shape)
 
 ########################################################
-##
+## parameters
 
 full_SIZE = args.img_size
 patch_size = 256
@@ -171,6 +183,7 @@ y_test = np.expand_dims(y_test, axis=3)
 
 ########################################################
 ## setting tensorflow as the framework
+
 sm.set_framework('tf.keras')
 sm.framework() 
 
@@ -180,12 +193,10 @@ y_train = y_train.reshape((y_train.shape[0], y_train.shape[1], y_train.shape[2],
 y_test = to_categorical(y_test, num_classes=n_classes) # masks fo the testing images
 y_test = y_test.reshape((y_test.shape[0], y_test.shape[1], y_test.shape[2], n_classes))
 
-
 print("x_train shape: ", x_train.shape)
 print("y_train shape: ", y_train.shape)
 print("x_test shape: ", x_test.shape)
 print("y_test shape: ", y_test.shape)
-
 
 ########################################################
 ## Model and backbone selection
@@ -201,9 +212,9 @@ x_test_new = preprocess_input(x_test)
 del x_train, x_test
 gc.collect()
 
-
 ########################################################
-##
+## Model training
+
 BS = args.batch_sizes
 EL = args.epochs_list
 
@@ -256,16 +267,12 @@ for batch_size in BS:
 
         ## define model
         modelres_patch = sm.Unet(BACKBONEres, encoder_weights='imagenet', classes=n_classes, activation=activation)
-
         ## compile keras model with defined optimozer, loss and metrics
-        ## model1.compile(optim, total_loss, metrics=metrics)
         modelres_patch.compile(optimizer=optim, loss='binary_crossentropy', metrics=metrics)
-
-        # print(modelres_patch.summary())
 
         ################################################################################
         # Training
-
+    
         print(f"Batch size = {batch_size}")
         print(f"Epochs = {epochs}")
         print("Starting training...")
