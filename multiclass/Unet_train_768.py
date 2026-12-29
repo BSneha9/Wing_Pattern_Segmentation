@@ -44,7 +44,7 @@ parser.add_argument("dir", type=str, help="Main working dir")
 parser.add_argument("dataset_dir", type=str, help="Path to folder containing datasets")
 parser.add_argument("output_dir", type=str, help="Path to output folder")
 
-parser.add_argument("--img_size", type=int, default=512, help="Image size (default: %(default)s)")
+parser.add_argument("--img_size", type=int, default=768, help="Image size (default: %(default)s)")
 parser.add_argument("--model", type=str, default='resnet34', help="Backbone for the segmentation model (default: %(default)s)")
 parser.add_argument("--batch_sizes", type=int, nargs="+", default=[16, 32, 64, 128], help="Batch sizes to try (default: %(default)s)")
 parser.add_argument("--epochs_list", type=int, nargs="+", default=[60, 80, 100], help="Epoch counts to try (default: %(default)s)")
