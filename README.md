@@ -43,11 +43,28 @@ Patches were created with the `patchify` Python package (v0.2.3). Predicted patc
 ```
 ├── binary/        # training code, model weights
 ├── multiclass/    # training code, model weights
-├── test_image/    # example images
 └── requirements.txt
 ```
 
-## Authors
+## Cite our work
+If you use our script, model or refer to this work please use the following citation:
 
-Sneha Bhansali, Dr. Marianne Espeland, Dr. Christoph Mayer\
+Author: 
+Sneha Bhansali, Dr. Marianne Espeland Dr. Christoph Mayer\
 Leibniz Institute for the Analysis of Biodiversity Change (LIB), Bonn, Germany
+
+
+```
+@Article{,
+  title = ,
+  author = ,
+  journal = ,
+  volume = ,
+  year = ,
+  doi = ,
+  url = ,
+}
+```
+
+## Question
+In case of questions not answered here or would like to get in touch, please contact! 
