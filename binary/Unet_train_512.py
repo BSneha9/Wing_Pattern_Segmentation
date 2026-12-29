@@ -1,3 +1,8 @@
+parser.add_argument("dir", help="Main working dir")
+parser.add_argument("", type=int, default=, help="")
+parser.add_argument("", type=int, default=, help="")
+parser.add_argument("dataset_dir", help="Path to folder containing datasets")
+
 parser.add_argument("--batch-sizes", type=int, nargs="+", default=[16, 32, 64, 128],
                     help="Batch sizes to try (default: %(default)s)")
 parser.add_argument("--epochs-list", type=int, nargs="+", default=[60, 80, 100],
@@ -35,16 +40,20 @@ print("Current date and time:", datetime.now())
 print("\n")
 
 
-
-
+########################################################
+# working directory
+main_dir = args.dir
+os.chdir(main_dir)
 
 ########################################################
+# Loading dataset
+dataset_path = args.dataset_dir
 
-# loading
-pickle_in = open("/home/sbhansal_ext/Zyg_manlia/dataset/train_image_augmented.pickle","rb")
-train_images = pickle.load(pickle_in)
-pickle_in = open("/home/sbhansal_ext/Zyg_manlia/dataset/train_Bmask_augmented.pickle","rb")
-train_Bmask = pickle.load(pickle_in)
+with open(os.path.join(dataset_path, "train_image_augmented.pickle"), "rb") as f:
+    train_images = pickle.load(f)
+
+with open(os.path.join(dataset_path, "train_Bmask_augmented.pickle"), "rb") as f:
+    train_Bmask = pickle.load(f)
 
 pickle_in = open("/home/sbhansal_ext/Zyg_manlia/dataset/val_image.pickle","rb")
 val_images = pickle.load(pickle_in)
@@ -70,9 +79,6 @@ print("print patch size:  ", patch_size)
 print("step size:  ", step)
 print("Classes:  ", n_classes)
 
-
-main_dir = "/home/sbhansal_ext/Zyg_manlia/Seg_binary"
-os.chdir(main_dir)
 
 ########################################################
 
