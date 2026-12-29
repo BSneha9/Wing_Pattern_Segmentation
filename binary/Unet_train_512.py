@@ -36,21 +36,7 @@ print("\n")
 
 
 
-########################################################
 
-full_SIZE = 512
-patch_size = 256
-step = 256
-n_classes=2 #Number of classes for segmentation
-
-print("print full image size:  ", full_SIZE)
-print("print patch size:  ", patch_size)
-print("step size:  ", step)
-print("Classes:  ", n_classes)
-
-
-main_dir = "/home/sbhansal_ext/Zyg_manlia/Seg_binary"
-os.chdir(main_dir)
 
 ########################################################
 
@@ -72,6 +58,21 @@ print("train_Bmask shape: ", train_Bmask.shape)
 print("val_images shape: ", val_images.shape)
 print("val_Bmask shape: ", val_Bmask.shape)
 
+########################################################
+
+full_SIZE = 512
+patch_size = 256
+step = 256
+n_classes=2 #Number of classes for segmentation
+
+print("print full image size:  ", full_SIZE)
+print("print patch size:  ", patch_size)
+print("step size:  ", step)
+print("Classes:  ", n_classes)
+
+
+main_dir = "/home/sbhansal_ext/Zyg_manlia/Seg_binary"
+os.chdir(main_dir)
 
 ########################################################
 
