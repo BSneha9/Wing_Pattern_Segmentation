@@ -44,33 +44,30 @@ parser.add_argument("dir", type=str, help="Main working dir")
 parser.add_argument("dataset_dir", type=str, help="Path to folder containing datasets")
 parser.add_argument("output_dir", type=str, help="Path to output folder")
 
+parser.add_argument("--batch_sizes", type=int, nargs="+", default=[0, 51, 102, 153, 255], help="List of grayscale values used for the classes in the masks (default: %(default)s)")
 parser.add_argument("--img_size", type=int, default=768, help="Image size (default: %(default)s)")
 parser.add_argument("--model", type=str, default='resnet34', help="Backbone for the segmentation model (default: %(default)s)")
-parser.add_argument("--batch_sizes", type=int, nargs="+", default=[16, 32, 64, 128], help="Batch sizes to try (default: %(default)s)")
-parser.add_argument("--epochs_list", type=int, nargs="+", default=[60, 80, 100], help="Epoch counts to try (default: %(default)s)")
+parser.add_argument("--batch_sizes", type=int, nargs="+", default=[16, 32, 64, 128], help="List of batch sizes to try (default: %(default)s)")
+parser.add_argument("--epochs_list", type=int, nargs="+", default=[60, 80, 100], help="List of epoch counts to try (default: %(default)s)")
 args = parser.parse_args()
 
 
 
 ########################################################
-## directory paths
-main_path = args.dir
-dataset_path = args.dataset_dir
-out_path= args.output_dir
+## Chnage working dir
 
-os.chdir(main_path)
+os.chdir(args.dir)
 
 ########################################################
 ## Loading dataset
 
-
-with open(os.path.join(dataset_path, "train_image_augmented.pickle"), "rb") as f:
+with open(os.path.join(args.dataset_dir, "train_image_augmented.pickle"), "rb") as f:
     train_images = pickle.load(f)
-with open(os.path.join(dataset_path, "train_Bmask_augmented.pickle"), "rb") as f:
+with open(os.path.join(args.dataset_dir, "train_Bmask_augmented.pickle"), "rb") as f:
     train_Bmask = pickle.load(f)
-with open(os.path.join(dataset_path, "val_image.pickle"), "rb") as f:
+with open(os.path.join(args.dataset_dir, "val_image.pickle"), "rb") as f:
     val_images = pickle.load(f)
-with open(os.path.join(dataset_path, "val_Bmask.pickle"), "rb") as f:
+with open(os.path.join(args.dataset_dir, "val_Bmask.pickle"), "rb") as f:
     val_Bmask = pickle.load(f)
 
 
@@ -82,12 +79,11 @@ print("val_Bmask shape: ", val_Bmask.shape)
 ########################################################
 ## parameters
 
-full_SIZE = args.img_size
 patch_size = 256
 step = 256
-n_classes = 2 # Number of classes for segmentation. 2 = binary.
+n_classes = 5 # Number of classes for segmentation. 2 = binary.
 
-print("print full image size:  ", full_SIZE)
+print("print full image size:  ", args.img_size)
 print("print patch size:  ", patch_size)
 print("step size:  ", step)
 print("Classes:  ", n_classes)
@@ -98,7 +94,7 @@ print("Classes:  ", n_classes)
 
 x_train =[]
 for img in train_images:    
-  img = cv2.resize(img, (full_SIZE, full_SIZE))
+  img = cv2.resize(img, (fargs.img_size, args.img_size))
   patch_img = patchify(img, (patch_size, patch_size, 3), step=step)
   for i in range(patch_img.shape[0]):
       for j in range(patch_img.shape[1]):
@@ -111,11 +107,11 @@ print("img patches shape:  " ,x_train.shape)
 
 
 y_train = []
-unique_pixels = [0, 255]
-for img in train_Bmask: 
-  img = cv2.resize(img, (full_SIZE, full_SIZE), interpolation=cv2.INTER_NEAREST)   
+for img in train_Mmask: 
+  # img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+  img = cv2.resize(img, (args.img_size, args.img_size), interpolation=cv2.INTER_NEAREST)   
   unique_values = np.unique(img)
-  mapping = {val: unique_pixels[idx % len(unique_pixels)] for idx, val in enumerate(unique_values)}
+  mapping = {val: args.pixel_values[idx % len(args.pixel_values)] for idx, val in enumerate(unique_values)}
   img = np.vectorize(mapping.get)(img)
   patch_msk = patchify(img, (patch_size, patch_size), step=step)
   for i in range(patch_msk.shape[0]):
@@ -124,12 +120,12 @@ for img in train_Bmask:
           y_train.append(single_patch_mask)
             
 y_train = np.array(y_train)
-print("msk binary patches shape:  " , y_train.shape)
+print("msk multi patches shape:  " , y_train.shape)
 
 
 x_test =[]
 for img in val_images:    
-  img = cv2.resize(img, (full_SIZE, full_SIZE))
+  img = cv2.resize(img, (args.img_size, args.img_size))
   patch_img = patchify(img, (patch_size, patch_size, 3), step=step)
   for i in range(patch_img.shape[0]):
       for j in range(patch_img.shape[1]):
@@ -142,11 +138,11 @@ print("img patches shape:  " ,x_test.shape)
 
 
 y_test = []
-unique_pixels = [0, 255]
-for img in val_Bmask: 
-  img = cv2.resize(img, (full_SIZE, full_SIZE), interpolation=cv2.INTER_NEAREST)   
+for img in val_Mmask: 
+  # img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+  img = cv2.resize(img, (args.img_size, args.img_size), interpolation=cv2.INTER_NEAREST)   
   unique_values = np.unique(img)
-  mapping = {val: unique_pixels[idx % len(unique_pixels)] for idx, val in enumerate(unique_values)}
+  mapping = {val: args.pixel_values[idx % len(args.pixel_values)] for idx, val in enumerate(unique_values)}
   img = np.vectorize(mapping.get)(img)
   patch_msk = patchify(img, (patch_size, patch_size), step=step)
   for i in range(patch_msk.shape[0]):
@@ -155,11 +151,12 @@ for img in val_Bmask:
           y_test.append(single_patch_mask)
             
 y_test = np.array(y_test)
-print("msk binary patches shape:  " , y_test.shape)
+print("msk multi patches shape:  " , y_test.shape)
 
 
-del train_images, train_Bmask, val_images, val_Bmask, img, patch_img, patch_msk, single_patch_mask, single_patch_img
+del train_images, train_Mmask, val_images, val_Mmask, img, patch_img, patch_msk, single_patch_mask, single_patch_img
 gc.collect()
+
 
 
 ########################################################
@@ -223,7 +220,7 @@ for batch_size in BS:
     for epochs in EL:
 
         # Create a different folder for each combination
-        out_folder = f"{out_path}/Run_{full_SIZE}_bs{batch_size}_{epochs}e"
+        out_folder = f"{args.output_dir}/Run_{args.img_size}_bs{batch_size}_{epochs}e"
         os.makedirs(f"{out_folder}", exist_ok=True)
 
         ################################################################################
@@ -289,9 +286,9 @@ for batch_size in BS:
 
         ####################################################################################
         # Save model, weights, and history
-        modelres_patch.save(f"{out_folder}/res_binary_{epochs}e_{full_SIZE}_patch.hdf5")
-        modelres_patch.save(f"{out_folder}/res_binary_{epochs}e_{full_SIZE}_patch.keras")
-        modelres_patch.save_weights(f"{out_folder}/res_binary_{epochs}e_{full_SIZE}_patch_weights.h5")
+        modelres_patch.save(f"{out_folder}/res_binary_{epochs}e_{args.img_size}_patch.hdf5")
+        modelres_patch.save(f"{out_folder}/res_binary_{epochs}e_{args.img_size_patch.keras")
+        modelres_patch.save_weights(f"{out_folder}/res_binary_{epochs}e_{args.img_size}_patch_weights.h5")
 
         with open(f"{out_folder}/history_res.pkl", "wb") as file_pi:
             pickle.dump(history_res.history, file_pi)
