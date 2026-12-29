@@ -1,3 +1,7 @@
+parser.add_argument("--batch-sizes", type=int, nargs="+", default=[16, 32, 64, 128],
+                    help="Batch sizes to try (default: %(default)s)")
+parser.add_argument("--epochs-list", type=int, nargs="+", default=[60, 80, 100],
+                    help="Epoch counts to try (default: %(default)s)")
 
 
 
