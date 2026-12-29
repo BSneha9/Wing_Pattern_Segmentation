@@ -41,25 +41,22 @@ print("\n")
 
 
 ########################################################
-# working directory
+## working directory
 main_dir = args.dir
 os.chdir(main_dir)
 
 ########################################################
-# Loading dataset
+## Loading dataset
 dataset_path = args.dataset_dir
 
 with open(os.path.join(dataset_path, "train_image_augmented.pickle"), "rb") as f:
     train_images = pickle.load(f)
-
 with open(os.path.join(dataset_path, "train_Bmask_augmented.pickle"), "rb") as f:
     train_Bmask = pickle.load(f)
-
-pickle_in = open("/home/sbhansal_ext/Zyg_manlia/dataset/val_image.pickle","rb")
-val_images = pickle.load(pickle_in)
-pickle_in = open("/home/sbhansal_ext/Zyg_manlia/dataset/val_Bmask.pickle","rb")
-val_Bmask = pickle.load(pickle_in)
-
+with open(os.path.join(dataset_path, "val_image.pickle"), "rb") as f:
+    val_images = pickle.load(f)
+with open(os.path.join(dataset_path, "val_Bmask.pickle"), "rb") as f:
+    val_Bmask = pickle.load(f)
 
 
 print("train_images shape: ", train_images.shape)
@@ -68,6 +65,7 @@ print("val_images shape: ", val_images.shape)
 print("val_Bmask shape: ", val_Bmask.shape)
 
 ########################################################
+##
 
 full_SIZE = 512
 patch_size = 256
@@ -81,8 +79,7 @@ print("Classes:  ", n_classes)
 
 
 ########################################################
-
-#Resizing and patching images:-
+## Resizing and patching images:-
 x_train =[]
 
 for img in train_images:    
@@ -172,11 +169,8 @@ gc.collect()
 # print(msk_patches.shape)
 
 
-####################################################################################
-
-
-###############################################
-#Encode labels... but binary dim array so need to flatten, encode and reshape
+########################################################
+## Encode labels... but binary dim array so need to flatten, encode and reshape
 from sklearn.preprocessing import LabelEncoder
 labelencoder = LabelEncoder()
 
@@ -195,8 +189,7 @@ y_test = np.expand_dims(y_test, axis=3)
 
 
 
-####################################################################################
-
+########################################################
 ## setting tensorflow as the framework
 sm.set_framework('tf.keras')
 sm.framework() 
@@ -216,10 +209,8 @@ print("x_test shape: ", x_test.shape)
 print("y_test shape: ", y_test.shape)
 
 
-###########################################################################
-
-
-### Model and backbone selection
+########################################################
+## Model and backbone selection
 BACKBONEres = 'resnet34'
 print("model : ", BACKBONEres)
 preprocess_input = sm.get_preprocessing(BACKBONEres)
@@ -232,8 +223,8 @@ del x_train, x_test
 gc.collect()
 
 
-####################################################################################
-
+########################################################
+##
 batch_sizes = [16, 32, 64, 128]
 epochs_list = [60, 80, 100]
 
@@ -357,8 +348,7 @@ for batch_size in batch_sizes:
         print("Current date and time:", datetime.now())
 
 
-####################################################################################
-
-# Print the current date and time
+########################################################
+## Print the current date and time
 print("All training completed! ")
 print("Current date and time:", datetime.now())
